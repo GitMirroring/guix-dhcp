@@ -23,6 +23,7 @@
 ; For the options marked UNUSED, refer to RFC 3679.
 (define *option-names*
   (make-enumeration '(PAD
+		      TIME-OFFSET
 		      SUBNET-MASK
 		      ROUTER
 		      TIME-SERVER
