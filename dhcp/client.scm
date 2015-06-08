@@ -7,7 +7,8 @@ coding: utf-8
 				 "/.."))
 
 ; DHCP client module
-(define-module (dhcp client))
+(define-module (dhcp client)
+  #:export (main))
 
 (use-modules (dhcp dhcp)
 	     (ice-9 getopt-long)
@@ -47,10 +48,3 @@ dhcp-client [options]
 
 ; Seed the random state.
 (set! *random-state* (random-state-from-platform))
-
-(define (generate-xid)
-  "Generate a random 32-bit number to be used as a transaction id."
-  (random (expt 2 32)))
-
-; Generate initial transaction id.
-(define xid (generate-xid))

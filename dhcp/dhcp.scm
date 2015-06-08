@@ -25,7 +25,9 @@
 	    dhcp-release
 	    dhcp-stop
 	    dhcp-inform
-	    get-most-recent-lease))
+	    get-most-recent-lease
+	    generate-different-xid
+	    generate-random-xid))
 
 (use-modules (dhcp messages)
 	     (oop goops)
@@ -59,8 +61,18 @@
   offered_t1_renew
   offered_t2_rebind
 
-  (config-started-at #:init-form 0)
+  (config-started-at #:init-form (current-time))
   dhcpdiscover-sent-at)
+
+; Generate a random 32-bit number to be used as
+; a transaction id.
+(define (generate-random-xid)
+  (random (expt 2 32)))
+
+(define-method (generate-different-xid (dhcp <dhcp>))
+  "Generate a new, different transaction id for
+a dhcp object. We simply increment the old one."
+  (1+ (slot-ref dhcp 'xid)))
 
 ; config-start: time when config process began
 ; dhcpdiscover-sent-at: time at which most recent

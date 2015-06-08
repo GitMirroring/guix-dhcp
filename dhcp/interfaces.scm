@@ -15,6 +15,9 @@
 ;;; You should have received a copy of the GNU General Public License
 ;;; along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+(add-to-load-path (string-append (dirname (current-filename))
+				 "/.."))
+
 (define-module (dhcp interfaces)
   #:export (<net-interface>
 	    hardware-address
@@ -23,7 +26,8 @@
 	    print-hardware-address
 	    make-network-interface))
 
-(use-modules (system foreign)
+(use-modules (dhcp dhcp)
+	     (system foreign)
 	     (oop goops)
 	     (guix build syscalls)
 	     (rnrs base)
@@ -232,17 +236,22 @@ interface names"
 ; the second element is the hardware type (see
 ; arp/identifiers.scm).
 
-(define (make-network-interface name)
+(define (make-network-interface name init-state)
   "Create a <network-interface> instance for the
 interface NAME"
-  (let* ((hwaddr (hardware-address name))
+  (let* ((_ (assert (or (eq? init-state 'DHCP-INIT)
+			(eq? init-state 'DHCP-INIT-REBOOT))))
+	 (hwaddr (hardware-address name))
 	 (htype (hardware-family name))
 	 (pair (cons hwaddr htype)))
     (make <net-interface>
       #:name name
-      #:hwaddr pair)))
+      #:hwaddr pair
+      #:ipaddr #vu8(0 0 0 0)
+      #:dhcp (make <dhcp>
+	       #:state init-state
+	       #:xid (generate-random-xid)))))
 
 ; name = name of the network interface ("lo", "eth0", "wlan0", etc.)
 ; addr = interface address
 ; netmask = netmask of interface
-

@@ -286,4 +286,4 @@
 ; Map a DHCP option name to its option code,
 ; which lies between 0 and 255 inclusive.
 (define-syntax-rule (map-name-to-code name)
-  (1+ ((enum-set-indexer *option-names*) name)))
+  ((enum-set-indexer *option-names*) name))
