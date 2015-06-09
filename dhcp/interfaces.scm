@@ -15,9 +15,6 @@
 ;;; You should have received a copy of the GNU General Public License
 ;;; along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-(add-to-load-path (string-append (dirname (current-filename))
-				 "/.."))
-
 (define-module (dhcp interfaces)
   #:export (<net-interface>
 	    hardware-address

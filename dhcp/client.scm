@@ -20,9 +20,6 @@
 coding: utf-8
 !#
 
-(add-to-load-path (string-append (dirname (current-filename))
-				 "/.."))
-
 ; DHCP client module
 (define-module (dhcp client)
   #:export (main))
