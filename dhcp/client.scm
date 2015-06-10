@@ -20,7 +20,7 @@
 coding: utf-8
 !#
 
-; DHCP client module
+;; DHCP client module
 (define-module (dhcp client)
   #:use-module (dhcp dhcp)
   #:use-module (ice-9 getopt-long)
@@ -59,5 +59,5 @@ dhcp-client [options]
         (begin
           (display "Hello, World!") (newline)))))
 
-; Seed the random state.
+;; Seed the random state.
 (set! *random-state* (random-state-from-platform))

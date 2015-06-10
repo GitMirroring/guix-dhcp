@@ -17,7 +17,6 @@
 
 (define-module (dhcp dhcp)
   #:use-module (dhcp messages)
-  #:use-module (oop goops)
   #:use-module (rnrs base)
   #:use-module (ice-9 regex)
   #:use-module (srfi srfi-9)
@@ -26,6 +25,12 @@
 	    dhcp-xid set-dhcp-xid!
 	    dhcp-state set-dhcp-state!
 	    dhcp-tries set-dhcp-tries!
+	    
+	    dhcp-ip-addr set-dhcp-ip-addr!
+	    dhcp-sn-mask set-dhcp-sn-mask!
+	    dhcp-gw-addr set-dhcp-gw-addr!
+	    
+	    dhcp-config-start set-dhcp-config-start!
 	    
 	    dhcp-start
 	    dhcp-renew
@@ -37,8 +42,8 @@
 	    generate-different-xid
 	    generate-random-xid))
 
-;; Class for DHCP objects.
-;; A <dhcp> object is held by an interface, and contains
+;; Record type for DHCP objects.
+;; A <dhcp> record is held by an interface, and contains
 ;; information about the configuration process for that
 ;; specific interface.
 (define-record-type <dhcp>
@@ -59,21 +64,21 @@
   (lease-ack dhcp-lease-ack) ; time since last DHCPACK
 
   ;; Offered IP address, subnet mask and gateway address.
-  (ip-addr dhcp-ip-addr)
-  (sn-mask dhcp-sn-mask)
-  (gw-addr dhcp-gw-addr)
+  (ip-addr dhcp-ip-addr set-dhcp-ip-addr!)
+  (sn-mask dhcp-sn-mask set-dhcp-sn-mask!)
+  (gw-addr dhcp-gw-addr set-dhcp-gw-addr!)
 
   ;; Time at which configuration process was started.
   (config-start dhcp-config-start set-dhcp-config-start!))
 
-(define (generate-random-xid)
-  "Generate a random 32-bit number to be used as
-a transaction id."
+;; Generate a random 32-bit number to be used as
+;; a transaction id.
+(define-syntax-rule (generate-random-xid)
   (random (expt 2 32)))
 
-(define-method (generate-different-xid (dhcp <dhcp>))
-  "Generate a new, different transaction id for
-a dhcp object. We simply increment the old one."
+;; Generate a new, different transaction id for
+;; a dhcp object. We simply increment the old one.
+(define-syntax-rule (generate-different-xid dhcp)
   (1+ (dhcp-xid dhcp)))
 
 ;; TODO: make a separate lease file for each interface rather than
@@ -146,7 +151,7 @@ interface NETIF."
 			'DHCP-INIT-REBOOT
 			'DHCP-INIT)))
     (display (format #f "start-config: entered ~a state\n" dhcp-state))
-    (slot-set! (slot-ref netif 'dhcp) (current-time))
+    (slot-set! (net-iface-dhcp netif) (current-time))
     (if (eq? dhcp-state 'INIT)
 	(begin
 	  (wait-desync)

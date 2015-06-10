@@ -18,16 +18,24 @@
 (define-module (dhcp interfaces)
   #:use-module (dhcp dhcp)
   #:use-module (system foreign)
-  #:use-module (oop goops)
+  #:use-module (srfi srfi-9)
   #:use-module (guix build syscalls)
   #:use-module (rnrs base)
   #:use-module (rnrs bytevectors)
-  #:export (<net-interface>
+  #:export (<net-iface>
 	    hardware-address
 	    hardware-family
 	    retain-ethernet-interfaces
 	    print-hardware-address
-	    make-network-interface))
+	    make-net-iface
+	    net-iface?
+	    net-iface-name
+	    net-iface-flags set-net-iface-flags!
+	    net-iface-ipaddr set-net-iface-ipaddr!
+	    net-iface-netmask set-net-iface-netmask!
+	    net-iface-gateway set-net-iface-gateway!
+	    net-iface-hwaddr set-net-iface-hwaddr!
+	    net-iface-dhcp))
 
 ;;; Taken/modified from (guix build syscalls) begin
 
@@ -36,7 +44,7 @@
       #x8927 ; GNU/Linux
       -1))
 
-; Maximum interface name size
+;; Maximum interface name size.
 (define IF_NAMESIZE 16)
 
 (define ifreq-struct-size
@@ -55,7 +63,7 @@
 
 ;;; Taken from (guix build syscalls) end
 
-(define *libinterfaces* (dynamic-link "../lib/libinterfaces.so"))
+(define *libinterfaces* (dynamic-link "lib/libinterfaces.so"))
 
 (define-syntax-rule (link-fn c-fn-name lib ret-type c-fn-args arg ...)
   "FFI wrapper for a function defined in a .so library"
@@ -64,46 +72,37 @@
 			       c-fn-args)))
     (f arg ...)))
 
-; Obtain a list of interfaces from getifaddrs (3)
+;; Obtain a list of interfaces from getifaddrs (3).
 (define-syntax-rule (get-first-interface-ptr)
   (link-fn "get_first_interface_ptr" *libinterfaces* '* '()))
 
-; Free the memory allocated by (find-interfaces)
+;; Free the memory allocated by (find-interfaces).
 (define-syntax-rule (free-interfaces ifaddrs)
   (link-fn "free_interfaces" *libinterfaces* void '(*) ifaddrs))
 
-; Print some information about the interfaces.
-(define-syntax-rule (print-interfaces)
-  (link-fn "print_interfaces" *libinterfaces* void '()))
-
-; Get address data for a given ifaddr
-;; (define-syntax-rule (get-sockaddr-data ifaddrs)
-;;   (pointer->string
-;;    (link-fn "get_sockaddr_data" *libinterfaces* '* '(*) ifaddrs)))
-
-; Struct type for struct ifaddrs. See also: getifaddrs (3)
+;; Struct type for struct ifaddrs. See also: getifaddrs (3).
 (define *ifaddrs-struct-type* (list '* '* unsigned-int '* '* '* '*))
 
-; Struct type for struct sockaddr. See also: bind (2)
+;; Struct type for struct sockaddr. See also: bind (2).
 (define *sockaddr-struct-type* (list unsigned-short '*))
 
-; Given a pointer to a struct ifaddrs, parse it using
-; parse-c-struct.
+;; Given a pointer to a struct ifaddrs, parse it using
+;; parse-c-struct.
 (define-syntax-rule (parse-ifaddr ifaddrs)
   (parse-c-struct ifaddrs *ifaddrs-struct-type*))
 
-; Given a pointer to a struct sockaddr, parse it using
-; parse-c-struct.
+;; Given a pointer to a struct sockaddr, parse it using
+;; parse-c-struct.
 (define-syntax-rule (parse-sockaddr sockaddr)
   (parse-c-struct sockaddr *sockaddr-struct-type*))
 
-; Note: In the <ifaddrs.h> library, struct ifaddrs is
-; an intrusive linked list of interface addresses.
+;; Note: In the <ifaddrs.h> library, struct ifaddrs is
+;; an intrusive linked list of interface addresses.
 
-; Given a struct ifaddrs pointer which has been parsed
-; using parse-c-struct, obtain and parse the next ifaddrs
-; struct in the intrusive linked list. If we are already
-; at the end of the list, do not do anything.
+;; Given a struct ifaddrs pointer which has been parsed
+;; using parse-c-struct, obtain and parse the next ifaddrs
+;; struct in the intrusive linked list. If we are already
+;; at the end of the list, do not do anything.
 (define-syntax-rule (next-parsed-ifaddr parsed)
   (let ((next-ptr (car parsed)))
     (if (null-pointer? next-ptr)
@@ -125,10 +124,7 @@
   "Create a UDP datagram socket."
   (let ((sock (socket PF_INET SOCK_DGRAM IPPROTO_UDP)))
     (if (= (fileno sock) -1)
-	(throw 'system-error "make-dgram-sock"
-	       "make-dgram-sock on ~A: ~A"
-	       (list name (strerror err))
-	       (list err))
+	(throw 'system-error "make-dgram-sock")
 	sock)))
 
 (define (find-interfaces ifaddrs)
@@ -147,9 +143,11 @@
 	  (if (af-inet? family)
 	      (display (format #f "Name ~a, Family ~a\n" name family)))
 	  (helper (next-parsed-ifaddr parsed)
-		  (cons (make <net-interface>
-			  #:name name
-			  #:flags flags)
+		  (cons (make-net-iface
+			  name
+			  flags
+			  #vu8(0 0 0 0) #vu8(0 0 0 0) #vu8(0 0 0 0)
+			  (cons #f #f))
 			result)))))
   (helper (parse-ifaddr ifaddrs) '()))
 
@@ -213,41 +211,48 @@ interface names"
 	    (string-prefix? "eth" name))
 	  ifaces))
 
-; Class for network interfaces.
-; See also: getifaddrs (3).
-(define-class <net-interface> ()
-  (name #:init-keyword #:name)
-  (flags #:init-keyword #:flags)
-  (ipaddr #:init-keyword #:ipaddr)
-  (netmask #:init-keyword #:netmask)
-  (gateway #:init-keyword #:gateway)
-  (hwaddr #:init-keyword #:hwaddr)
-  (dhcp #:init-keyword #:dhcp))
+;; Record type for network interfaces.
+;; See also: getifaddrs (3).
+(define-record-type <net-iface>
+  (make-net-iface name
+		  flags
+		  ipaddr netmask gateway
+		  hwaddr
+		  dhcp)
+  net-iface?
+  (name net-iface-name)
+  (flags net-iface-flags set-net-iface-flags!)
+  (ipaddr net-iface-ipaddr set-net-iface-ipaddr!)
+  (netmask net-iface-netmask set-net-iface-netmask!)
+  (gateway net-iface-gateway set-net-iface-gateway!)
+  (hwaddr net-iface-hwaddr set-net-iface-hwaddr!)
+  (dhcp net-iface-dhcp))
 
-; DHCP in <net-interface> is an instance of
-; the <dhcp> class storing the configuration
-; details for that particular interface.
-; HWADDR is a pair in which the first element
-; is the hardware address as a bytevector, and
-; the second element is the hardware type (see
-; arp/identifiers.scm).
+;; Note: DHCP in <net-iface> is an instance of
+;; the <dhcp> record type storing the configuration
+;; details for that particular interface.
+;; HWADDR is a pair in which the first element
+;; is the hardware address as a bytevector, and
+;; the second element is the hardware type (see
+;; arp/identifiers.scm).
 
-(define (make-network-interface name init-state)
-  "Create a <network-interface> instance for the
-interface NAME"
+;; Create a <net-iface> record for the
+;; interface NAME
+(define-syntax-rule (make-network-interface name init-state)
   (let* ((_ (assert (or (eq? init-state 'DHCP-INIT)
 			(eq? init-state 'DHCP-INIT-REBOOT))))
 	 (hwaddr (hardware-address name))
 	 (htype (hardware-family name))
 	 (pair (cons hwaddr htype)))
-    (make <net-interface>
-      #:name name
-      #:hwaddr pair
-      #:ipaddr #vu8(0 0 0 0)
-      #:dhcp (make <dhcp>
-	       #:state init-state
-	       #:xid (generate-random-xid)))))
-
-; name = name of the network interface ("lo", "eth0", "wlan0", etc.)
-; addr = interface address
-; netmask = netmask of interface
+    (make-net-iface
+     name
+     0
+     #vu8(0 0 0 0) #vu8(0 0 0 0) #vu8(0 0 0 0)
+     pair
+     (make-dhcp
+      (generate-random-xid)
+      init-state
+      0
+      0 0 0
+      0
+      #vu8(0 0 0 0) #vu8(0 0 0 0) #vu8(0 0 0 0)))))

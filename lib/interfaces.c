@@ -19,24 +19,6 @@
 #include <ifaddrs.h>
 #include <stdio.h>
 
-void print_interfaces() {
-    struct ifaddrs *ifaddr, *itr;
-    if (getifaddrs(&ifaddr) == -1) {
-        return;
-    }
-    for (itr = ifaddr; itr; itr = itr->ifa_next) {
-        if (itr->ifa_addr == NULL) {
-            continue;
-        }
-        int family = itr->ifa_addr->sa_family;
-        if (family == AF_INET || family == AF_INET6) {
-            printf("Name: %s, ", itr->ifa_name);
-            printf("Address: %s, ", family == AF_INET ? "AF_INET" : family == AF_INET6 ? "AF_INET6" : "");
-	    printf("Flags: %d\n", itr->ifa_flags);
-        }
-    }
-}
-
 char* get_sockaddr_data(struct ifaddrs* ifaddr) {
     return ifaddr->ifa_addr->sa_data;
 }

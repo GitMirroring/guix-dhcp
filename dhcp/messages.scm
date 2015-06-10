@@ -21,11 +21,31 @@
   #:use-module (dhcp dhcp)
   #:use-module (dhcp options base)
   #:use-module (dhcp options names)
-  #:use-module (oop goops)
+  #:use-module (srfi srfi-9)
   #:use-module (rnrs base)
   #:use-module (rnrs bytevectors)
   #:use-module (rnrs enums)
-  #:export (<dhcp-message>
+  #:export (<dhcp-msg>
+	    make-dhcp-msg
+
+	    dhcp-msg?
+
+	    dhcp-msg-op set-dhcp-msg-op!
+	    dhcp-msg-htype set-dhcp-msg-htype!
+	    dhcp-msg-hlen set-dhcp-msg-hlen!
+	    dhcp-msg-hops set-dhcp-msg-hops!
+	    dhcp-msg-xid set-dhcp-msg-xid!
+	    dhcp-msg-secs set-dhcp-msg-secs!
+	    dhcp-msg-flags set-dhcp-msg-flags!
+	    dhcp-msg-ciaddr set-dhcp-msg-ciaddr!
+	    dhcp-msg-yiaddr set-dhcp-msg-yiaddr!
+	    dhcp-msg-siaddr set-dhcp-msg-siaddr!
+	    dhcp-msg-giaddr set-dhcp-msg-giaddr!
+	    dhcp-msg-chaddr set-dhcp-msg-chaddr!
+	    dhcp-msg-sname set-dhcp-msg-sname!
+	    dhcp-msg-file set-dhcp-msg-file!
+	    dhcp-msg-options set-dhcp-msg-options
+	    
 	    set-broadcast-bit
 	    unset-broadcast-bit
 	    option-value
@@ -35,12 +55,12 @@
 	    make-dhcpdiscover
 	    map-type-to-code))
 
-; Magic cookie that starts off the 'options' field
-; in a DHCP message packet.
+;; Magic cookie that starts off the 'options' field
+;; in a DHCP message packet.
 (define *magic-cookie* #vu8(99 130 83 99))
 
-; Valid types for a DHCP message.
-(define *dhcp-message-types*
+;; Valid types for a DHCP message.
+(define *dhcp-msg-types*
   (make-enumeration '(DHCPDISCOVER
 		      DHCPOFFER
 		      DHCPREQUEST
@@ -50,41 +70,56 @@
 		      DHCPRELEASE
 		      DHCPINFORM)))
 
-; DHCP message object.
-; See page 8, RFC 2131 for the message format.
-(define-class <dhcp-message> ()
-  (op #:init-keyword #:op)
-  (htype #:init-keyword #:htype)
-  (hlen #:init-keyword #:hlen)
-  (hops #:init-form 0)
-  (xid #:init-keyword #:xid)
-  (secs #:init-keyword #:secs)
-  (flags #:init-form 0)
-  (ciaddr #:init-keyword #:ciaddr)
-  (yiaddr #:init-form (make-bytevector 4 0))
-  (siaddr #:init-form (make-bytevector 4 0))
-  (giaddr #:init-form (make-bytevector 4 0))
-  (chaddr #:init-keyword #:chaddr)
-  (sname #:init-form (make-bytevector 64 0))
-  (file #:init-form (make-bytevector 128 0))
-  ; Options are represented as a fixed-length
-  ; vector in which each element is either a
-  ; <dhcp-option> object or #nil.
-  (options #:init-form (make-vector 256 #nil)
-	   #:init-keyword #:options))
+;; DHCP message object.
+;; See page 8, RFC 2131 for the message format.
+(define-record-type <dhcp-msg>
+  (make-dhcp-msg op
+		 htype hlen
+		 hops
+		 xid
+		 secs
+		 flags
+		 ciaddr
+		 yiaddr siaddr giaddr
+		 chaddr
+		 sname
+		 file
+		 options)
+  
+  dhcp-msg?
+  
+  (op dhcp-msg-op set-dhcp-msg-op!)
+  (htype dhcp-msg-htype set-dhcp-msg-htype!)
+  (hlen dhcp-msg-hlen set-dhcp-msg-hlen!)
+  (hops dhcp-msg-hops set-dhcp-msg-hops!)
+  (xid dhcp-msg-xid set-dhcp-msg-xid!)
+  (secs dhcp-msg-secs set-dhcp-msg-secs!)
+  (flags dhcp-msg-flags set-dhcp-msg-flags!)
+  (ciaddr dhcp-msg-ciaddr set-dhcp-msg-ciaddr!)
+  (yiaddr dhcp-msg-yiaddr set-dhcp-msg-yiaddr!)
+  (siaddr dhcp-msg-siaddr set-dhcp-msg-siaddr!)
+  (giaddr dhcp-msg-giaddr set-dhcp-msg-giaddr!)
+  (chaddr dhcp-msg-chaddr set-dhcp-msg-chaddr!)
+  (sname dhcp-msg-sname set-dhcp-msg-sname!)
+  (file dhcp-msg-file set-dhcp-msg-file!)
+  
+  ;; Options are represented as a fixed-length
+  ;; vector in which each element is either a
+  ;; <dhcp-option> object or #nil.
+  (options dhcp-msg-options set-dhcp-msg-options))
 
-; Note: client initializes #hops to 0.
-; Note: yiaddr, siaddr, giaddr are always 0 for
-; client->server DHCP messages. See Page 32, RFC 2131.
+;; Note: client initializes #hops to 0.
+;; Note: yiaddr, siaddr, giaddr are always 0 for
+;; client->server DHCP messages. See Page 32, RFC 2131.
 
-; Set/unset the BROADCAST bit in the 'flags' field. The
-; remaining bits are always zero, see Figure 2, RFC 2131.
-(define-method (set-broadcast-bit (msg <dhcp-message>))
-  (slot-set! msg 'flags #x8000))
-(define-method (unset-broadcast-bit (msg <dhcp-message>))
-  (slot-set! msg 'flags 0))
+;; Set/unset the BROADCAST bit in the 'flags' field. The
+;; remaining bits are always zero, see Figure 2, RFC 2131.
+(define-syntax-rule (set-broadcast-bit msg)
+  (set-dhcp-msg-flags #x8000))
+(define-syntax-rule (unset-broadcast-bit msg)
+  (set-dhcp-msg-flags 0))
 
-(define (serialize-options! opts dst idx)
+#;(define (serialize-options! opts dst idx)
   "Copy the options field OPTS from a <dhcp-message> into a
 bytevector. OPTS is a vector, DST is a bytevector.
 Copying starts at index IDX in DST. This function mutates DST.
@@ -108,7 +143,7 @@ simply ignored whilst serializing."
 		  (loop (1+ i)))))))))
 
 ; Serialize a <dhcp-message> object into a bytevector.
-(define-method (serialize-dhcp-message (msg <dhcp-message>))
+#;(define-method (serialize-dhcp-message (msg <dhcp-message>))
   (let* ((res (make-bytevector 576 0))
 	 (chaddr (slot-ref msg 'chaddr))
 	 (chaddr-len (bytevector-length chaddr))
@@ -136,7 +171,7 @@ simply ignored whilst serializing."
 
 ; Read options from a bytevector 'src' starting at index
 ; 'idx' and returns a vector of <dhcp-option> objects.
-(define (deserialize-options src idx)
+#;(define (deserialize-options src idx)
   (define (helper src i res)
     (if (= i (bytevector-length src))
 	res ; nothing more to read from 'src'
@@ -153,31 +188,9 @@ simply ignored whilst serializing."
 		  (helper src (+ i 2 len) res)))))))
   (helper src idx (make-vector 256 #nil)))
 
-; 'Pad' and 'End' are the only zero-length options.
-; In RFC 4039, 'Rapid Commit' (also zero-length) was introduced.
-; This is not yet supported in this client implementation.
-
-;; (define (deserialize-dhcp-message msg)
-;;   "Given a serialized DHCP packet MSG, parse it and
-;; return a <dhcp-message> object."
-;;   (let ((res (make <dhcp-message>)))
-;;     (slot-set! res 'op (bytevector-u8-ref msg 0))
-;;     (slot-set! res 'htype (bytevector-u8-ref msg 1))
-;;     (slot-set! res 'hlen (bytevector-u8-ref msg 2))
-;;     (slot-set! res 'hops (bytevector-u8-ref msg 3))
-;;     (slot-set! res 'xid (bytevector-u32-ref msg 4 (endianness big)))
-;;     (slot-set! res 'secs (bytevector-u16-ref msg 8 (endianness big)))
-;;     (slot-set! res 'flags (bytevector-u16-ref msg 10 (endianness big)))
-;;     (slot-set! res 'ciaddr (bytevector-u32-ref msg 12 (endianness big)))
-;;     (slot-set! res 'yiaddr (bytevector-u32-ref msg 16 (endianness big)))
-;;     (slot-set! res 'siaddr (bytevector-u32-ref msg 20 (endianness big)))
-;;     (slot-set! res 'giaddr (bytevector-u32-ref msg 24 (endianness big)))
-;;     (slot-set! res 'chaddr (bytevector-copy! msg 28 (slot-ref res 'chaddr) 0 16))
-;;     (slot-set! res 'sname (bytevector-copy! msg 44 (slot-ref res 'sname) 0 64))
-;;     (slot-set! res 'file (bytevector-copy! msg 108 (slot-ref res 'file) 0 128))
-;;     ; we skip the 4-byte magic cookie that starts off the options field
-;;     (slot-set! res 'options (deserialize-options msg 240))
-;;     res))
+;; 'Pad' and 'End' are the only zero-length options.
+;; In RFC 4039, 'Rapid Commit' (also zero-length) was introduced.
+;; This is not yet supported in this client implementation.
 
 (define (bytevector-slice bv start len)
   "Return a new bytevector with LEN elements sliced
@@ -186,7 +199,7 @@ from BV starting at index START"
     (bytevector-copy! bv start res 0 len)
     res))
 
-(define (deserialize-dhcp-message msg)
+#;(define (deserialize-dhcp-message msg)
   (make <dhcp-message>
     #:op (bytevector-u8-ref msg 0)
     #:htype (bytevector-u8-ref msg 1)
@@ -201,90 +214,96 @@ from BV starting at index START"
     ; TODO: chaddr
     #:options (deserialize-options msg 240)))
 
-(define-method (set-option! (msg <dhcp-message>) (opt <dhcp-option>))
-  "Set an <option> in a <dhcp-message>."
-  (vector-set! (slot-ref msg 'options)
-	       (dhcp-option-code opt)
-	       opt))
+;; Set an <option> in a <dhcp-msg>.
+(define-syntax-rule (set-option! msg opt)
+  (let ((opts (dhcp-msg-options msg)))
+    (vector-set! opts
+		 (dhcp-option-code opt)
+		 opt)))
 
-(define-method (option-value (msg <dhcp-message>) code)
-  "Retrieve an option's value from a <dhcp-message>."
+;; Retrieve an option's value from a <dhcp-msg>
+;; record MSG given its code CODE.
+(define-syntax-rule (option-value msg code)
   (let* ((opts (slot-ref msg 'options))
 	 (opt (vector-ref opts code))
 	 (val (dhcp-option-val opt)))
     val))
 
-; Get the DHCP message type. See Section 9.6, RFC 2132.
+;; Get the DHCP message type. See Section 9.6, RFC 2132.
 (define-syntax-rule (message-type msg)
   (option-value msg 53))
 
-; Map a DHCP message type to its single-digit code.
-; See Section 9.6, RFC 2132.
+;; Map a DHCP message type to its single-digit code.
+;; See Section 9.6, RFC 2132.
 (define-syntax-rule (map-type-to-code type)
   (begin
-    (assert (enum-set-member? type *dhcp-message-types*))
-    (1+ ((enum-set-indexer *dhcp-message-types*) type))))
+    (assert (enum-set-member? type *dhcp-msg-types*))
+    (1+ ((enum-set-indexer *dhcp-msg-types*) type))))
 
-; Map a DHCP message type TYPE to its op.
-; 1 = BOOTREQUEST, 2 = BOOTREPLY. See Pages 9, 27, 36 of
-; RFC 2131.
+;; Map a DHCP message type TYPE to its op.
+;; 1 = BOOTREQUEST, 2 = BOOTREPLY. See Pages 9, 27, 36 of
+;; RFC 2131.
 (define-syntax-rule (map-type-to-op type)
   (begin
-    (assert (enum-set-member? type *dhcp-message-types*))
+    (assert (enum-set-member? type *dhcp-msg-types*))
     (cond ((eq? 'DHCPOFFER type) 2)
 	  ((eq? 'DHCPACK type) 2)
 	  ((eq? 'DHCPNAK type) 2)
 	  (else 1))))
 
-(define (make-dhcp-message netif type opts)
-  "Make an instance of <dhcp-message> for interface NETIF
+(define (make-dhcp-msg netif type opts)
+  "Make an instance of <dhcp-msg> for interface NETIF
 with message type TYPE and options initialized to OPTS"
-  (let* ((pair (slot-ref netif 'hwaddr))
+  (let* ((pair (net-iface-hwaddr netif))
 	 (chaddr (car pair))
 	 (htype (cdr pair))
 	 (hlen (bytevector-length chaddr))
 	 (op (map-type-to-op type))
-	 (dhcp (slot-ref netif 'dhcp))
+	 (dhcp (net-iface-dhcp netif))
 	 (msg-type-code (map-name-to-code
-			 'DHCP-MESSAGE-TYPE)))
+			 'DHCP-MSG-TYPE)))
     (begin
       (vector-set! opts
 		   msg-type-code ; 53
-		   (make <dhcp-option>
-		     #:code msg-type-code
-		     #:len 1
-		     #:val (make-bytevector 1 (map-type-to-code type))))
-      (make <dhcp-message>
-	#:op op
-	#:xid (retrieve-xid netif)
-	#:htype htype
-	#:hlen hlen
-	#:secs (retrieve-secs netif type)
-	#:chaddr chaddr
-	#:ciaddr (retrieve-ciaddr netif type)
-	#:options opts))))
+		   (make-dhcp-option
+		     msg-type-code
+		     1
+		     (make-bytevector 1 (map-type-to-code type))))
+      (make-dhcp-msg
+	op
+	htype hlen
+	0 
+	(retrieve-xid netif)
+	(retrieve-secs netif type)
+	0
+	(retrieve-ciaddr netif type)
+	#vu8(0 0 0 0) #vu8(0 0 0 0) #vu8(0 0 0 0)
+	chaddr
+	(make-bytevector 64 0)
+	(make-bytevector 128 0)
+	opts))))
 
 (define (retrieve-xid netif)
   "Given a <net-interface> NETIF, return the
 its current transaction ID, unless it has just
 started out, in which give it a new transaction
 ID and return that"
-  (let* ((dhcp (slot-ref netif 'dhcp))
-	 (state (slot-ref dhcp 'state)))
+  (let* ((dhcp (net-iface-dhcp netif))
+	 (state (dhcp-state dhcp)))
     (if (eq? state 'DHCP-INIT)
 	(let* ((new-xid (generate-random-xid))
-	       (_ (slot-set! dhcp 'xid new-xid)))
+	       (_ (set-dhcp-xid! dhcp new-xid)))
 	  new-xid)
-	(slot-ref dhcp 'xid))))
+	(dhcp-xid dhcp))))
 
 (define (retrieve-ciaddr netif type)
   "Given a <net-interface> NETIF and the message
 type TYPE, return the appropriate value for the
-ciaddr field in a <dhcp-message> object."
-  (let* ((dhcp (slot-ref netif 'dhcp))
-	 (state (slot-ref dhcp 'state))
+ciaddr field in a <dhcp-msg> object."
+  (let* ((dhcp (net-iface-dhcp netif))
+	 (state (dhcp-state dhcp))
 	 (zeroaddr (make-bytevector 4 0))
-	 (ipaddr (slot-ref netif 'ipaddr)))
+	 (ipaddr (net-iface-ipaddr netif)))
     (cond ((or (eq? type 'DHCPDISCOVER)
 	       (eq? type 'DHCPDECLINE))
 	   zeroaddr)
@@ -298,19 +317,18 @@ ciaddr field in a <dhcp-message> object."
 	       ipaddr
 	       zeroaddr)))))
 
-; TODO: figure out from 2131 exactly when to
-; return secs since config and when to return 0
+;; TODO: figure out from 2131 exactly when to
+;; return secs since config and when to return 0
 (define (retrieve-secs netif type)
   "Given a <net-interface> NETIF and the message
 type TYPE, return the appropriate value for the
-secs field in a <dhcp-message> object."
-  (let ((dhcp (slot-ref netif 'dhcp)))
+secs field in a <dhcp-msg> object."
+  (let ((dhcp (net-iface-dhcp netif)))
     (cond ((or (eq? type 'DHCPDECLINE)
 	       (eq? type 'DHCPRELEASE))
 	   0)
 	  (else (- (current-time) ; might need to change
-		   (slot-ref dhcp
-			     'config-started-at))))))
+		   (dhcp-config-start dhcp))))))
 
 (define-syntax-rule (make-dhcpdiscover netif opts)
-  (make-dhcp-message netif 'DHCPDISCOVER opts))
+  (make-dhcp-msg netif 'DHCPDISCOVER opts))
