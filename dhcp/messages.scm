@@ -45,7 +45,7 @@
 	    dhcp-msg-sname set-dhcp-msg-sname!
 	    dhcp-msg-file set-dhcp-msg-file!
 	    dhcp-msg-options set-dhcp-msg-options
-	    
+
 	    set-broadcast-bit
 	    unset-broadcast-bit
 	    option-value
@@ -85,9 +85,9 @@
 		 sname
 		 file
 		 options)
-  
+
   dhcp-msg?
-  
+
   (op dhcp-msg-op set-dhcp-msg-op!)
   (htype dhcp-msg-htype set-dhcp-msg-htype!)
   (hlen dhcp-msg-hlen set-dhcp-msg-hlen!)
@@ -102,7 +102,7 @@
   (chaddr dhcp-msg-chaddr set-dhcp-msg-chaddr!)
   (sname dhcp-msg-sname set-dhcp-msg-sname!)
   (file dhcp-msg-file set-dhcp-msg-file!)
-  
+
   ;; Options are represented as a fixed-length
   ;; vector in which each element is either a
   ;; <dhcp-option> object or #nil.
@@ -272,7 +272,7 @@ with message type TYPE and options initialized to OPTS"
       (make-dhcp-msg
 	op
 	htype hlen
-	0 
+	0
 	(retrieve-xid netif)
 	(retrieve-secs netif type)
 	0

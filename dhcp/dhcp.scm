@@ -25,19 +25,19 @@
 	    dhcp-xid set-dhcp-xid!
 	    dhcp-state set-dhcp-state!
 	    dhcp-tries set-dhcp-tries!
-	    
+
 	    dhcp-ip-addr set-dhcp-ip-addr!
 	    dhcp-sn-mask set-dhcp-sn-mask!
 	    dhcp-gw-addr set-dhcp-gw-addr!
-	    
+
 	    dhcp-config-start set-dhcp-config-start!
-	    
+
 	    dhcp-start
 	    dhcp-renew
 	    dhcp-release
 	    dhcp-stop
 	    dhcp-inform
-	    
+
 	    get-most-recent-lease
 	    generate-different-xid
 	    generate-random-xid))
