@@ -1,6 +1,6 @@
 ;;; GNU Guix DHCP Client.
 ;;;
-;;; Copyright 2015 Free Software Foundation, Inc.
+;;; Copyright © 2015 Rohan Prinja <rohan.prinja@gmail.com>
 ;;;
 ;;; This program is free software; you can redistribute it and/or modify it
 ;;; under the terms of the GNU General Public License as published by
@@ -16,12 +16,11 @@
 ;;; along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 (define-module (dhcp send)
+  #:use-module (rnrs bytevectors)
   #:export (make-dgram-sock
 	    make-broadcast-sockaddr
 	    *client-in-port*
 	    *client-out-port*))
-
-(use-modules (rnrs bytevectors))
 
 (define-syntax-rule (make-dgram-sock)
   (socket PF_INET SOCK_DGRAM IPPROTO_UDP))

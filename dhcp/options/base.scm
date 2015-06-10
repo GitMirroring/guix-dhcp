@@ -16,15 +16,14 @@
 ;;; along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 (define-module (dhcp options base)
+  #:use-module (srfi srfi-9)
+  #:use-module (rnrs bytevectors)
   #:export (<dhcp-option>
 	    make-dhcp-option
 	    dhcp-option?
 	    dhcp-option-code
 	    dhcp-option-len
 	    dhcp-option-val))
-
-(use-modules (srfi srfi-9)
-	     (rnrs bytevectors))
 
 ; DHCP option object.
 ; See RFC 2132 for a list of DHCP options.

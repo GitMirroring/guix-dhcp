@@ -16,71 +16,70 @@
 ;;; along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 (define-module (dhcp dhcp)
+  #:use-module (dhcp messages)
+  #:use-module (oop goops)
+  #:use-module (rnrs base)
+  #:use-module (ice-9 regex)
+  #:use-module (srfi srfi-9)
+  #:use-module ((srfi srfi-1) #:select (find))
   #:export (<dhcp>
+	    dhcp-xid set-dhcp-xid!
+	    dhcp-state set-dhcp-state!
+	    dhcp-tries set-dhcp-tries!
+	    
 	    dhcp-start
 	    dhcp-renew
 	    dhcp-release
 	    dhcp-stop
 	    dhcp-inform
+	    
 	    get-most-recent-lease
 	    generate-different-xid
 	    generate-random-xid))
 
-(use-modules (dhcp messages)
-	     (oop goops)
-	     (rnrs base)
-	     (ice-9 regex)
-	     ((srfi srfi-1) #:select (find)))
+;; Class for DHCP objects.
+;; A <dhcp> object is held by an interface, and contains
+;; information about the configuration process for that
+;; specific interface.
+(define-record-type <dhcp>
+  (make-dhcp xid state tries
+	     t0 t1 t2
+	     lease-ack
+	     ip-addr sn-mask gw-addr)
 
-; Class for DHCP objects.
-; A <dhcp> object is held by an interface, and contains
-; information about the configuration process for that
-; specific interface.
-(define-class <dhcp> ()
-  ; transaction identifier of last sent request
-  xid
-  ; number of retries for current request
-  tries
-  ; current state, see Page 34, RFC 2131 for the transition diagram
-  (state #:init-form 'DHCP-INIT
-	 #:init-keyword #:state)
-  
-  t1_renew_time ; time until next renew try
-  t2_rebind_time ; time until next rebind try
-  lease_ack ; time since last DHCPACK
-  t0_timeout ; time until lease expiry
+  dhcp?
 
-  offered_ip_addr
-  offered_sn_mask
-  offered_gw_addr
+  (xid dhcp-xid set-dhcp-xid!)
+  (state dhcp-state set-dhcp-state!) ; see Page 34, RFC 2131 for the state transition diagram
+  (tries dhcp-tries set-dhcp-tries!) ; number of retries for current request
 
-  offered_t0_lease
-  offered_t1_renew
-  offered_t2_rebind
+  (t0 dhcp-t0) ; time until lease expiry
+  (t1 dhcp-t1) ; time until next renew try
+  (t2 dhcp-t2) ; time until next rebind try
+  (lease-ack dhcp-lease-ack) ; time since last DHCPACK
 
-  (config-started-at #:init-form (current-time))
-  dhcpdiscover-sent-at)
+  ;; Offered IP address, subnet mask and gateway address.
+  (ip-addr dhcp-ip-addr)
+  (sn-mask dhcp-sn-mask)
+  (gw-addr dhcp-gw-addr)
 
-; Generate a random 32-bit number to be used as
-; a transaction id.
+  ;; Time at which configuration process was started.
+  (config-start dhcp-config-start set-dhcp-config-start!))
+
 (define (generate-random-xid)
+  "Generate a random 32-bit number to be used as
+a transaction id."
   (random (expt 2 32)))
 
 (define-method (generate-different-xid (dhcp <dhcp>))
   "Generate a new, different transaction id for
 a dhcp object. We simply increment the old one."
-  (1+ (slot-ref dhcp 'xid)))
+  (1+ (dhcp-xid dhcp)))
 
-; config-start: time when config process began
-; dhcpdiscover-sent-at: time at which most recent
-; DHCPDISCOVER packet was sent
-; config-start and dhcpdiscover-sent-at are stored
-; as seconds since epoch
-
-; TODO: make a separate lease file for each interface rather than
-; logging all interfaces into the same log file. This means no "interface"
-; field in the leases file. Apart from this, the file format is the same
-; as that of dhclient. See dhclient.conf (5) for more information.
+;; TODO: make a separate lease file for each interface rather than
+;; logging all interfaces into the same log file. This means no "interface"
+;; field in the leases file. Apart from this, the file format is the same
+;; as that of dhclient. See dhclient.conf (5) for more information.
 (define *leases-file* "/var/lib/dhcp/dhclient.leases")
 
 (define (parse-lease-string lease-str)

@@ -16,19 +16,18 @@
 ;;; along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 (define-module (dhcp interfaces)
+  #:use-module (dhcp dhcp)
+  #:use-module (system foreign)
+  #:use-module (oop goops)
+  #:use-module (guix build syscalls)
+  #:use-module (rnrs base)
+  #:use-module (rnrs bytevectors)
   #:export (<net-interface>
 	    hardware-address
 	    hardware-family
 	    retain-ethernet-interfaces
 	    print-hardware-address
 	    make-network-interface))
-
-(use-modules (dhcp dhcp)
-	     (system foreign)
-	     (oop goops)
-	     (guix build syscalls)
-	     (rnrs base)
-	     (rnrs bytevectors))
 
 ;;; Taken/modified from (guix build syscalls) begin
 

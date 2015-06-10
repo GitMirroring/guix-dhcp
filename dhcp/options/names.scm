@@ -16,9 +16,8 @@
 ;;; along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 (define-module (dhcp options names)
+  #:use-module (rnrs enums)
   #:export (map-name-to-code))
-
-(use-modules (rnrs enums))
 
 ; For the options marked UNUSED, refer to RFC 3679.
 (define *option-names*

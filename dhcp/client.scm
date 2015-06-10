@@ -22,11 +22,10 @@ coding: utf-8
 
 ; DHCP client module
 (define-module (dhcp client)
+  #:use-module (dhcp dhcp)
+  #:use-module (ice-9 getopt-long)
+  #:use-module (dhcp messages)
   #:export (main))
-
-(use-modules (dhcp dhcp)
-	     (ice-9 getopt-long)
-	     (dhcp messages))
 
 (define *help-message* "\
 dhcp-client [options]

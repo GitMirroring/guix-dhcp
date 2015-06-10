@@ -15,8 +15,16 @@
 ;;; You should have received a copy of the GNU General Public License
 ;;; along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-; Module for constructing and parsing DHCP messages
+;; Module for constructing and parsing DHCP messages
 (define-module (dhcp messages)
+  #:use-module (dhcp interfaces)
+  #:use-module (dhcp dhcp)
+  #:use-module (dhcp options base)
+  #:use-module (dhcp options names)
+  #:use-module (oop goops)
+  #:use-module (rnrs base)
+  #:use-module (rnrs bytevectors)
+  #:use-module (rnrs enums)
   #:export (<dhcp-message>
 	    set-broadcast-bit
 	    unset-broadcast-bit
@@ -26,15 +34,6 @@
 	    message-type
 	    make-dhcpdiscover
 	    map-type-to-code))
-
-(use-modules (dhcp interfaces)
-	     (dhcp dhcp)
-	     (dhcp options base)
-	     (dhcp options names)
-	     (oop goops)
-	     (rnrs base)
-	     (rnrs bytevectors)
-	     (rnrs enums))
 
 ; Magic cookie that starts off the 'options' field
 ; in a DHCP message packet.
@@ -97,8 +96,8 @@ simply ignored whilst serializing."
 	  (if (eq? #nil opt)
 	      (loop (1+ i))
 	      (let ((code i)
-		    (len (slot-ref opt 'len))
-		    (val (slot-ref opt 'val)))
+		    (len (dhcp-option-len opt))
+		    (val (dhcp-option-val opt)))
 		(begin
 		  (if (zero? len)
 		      (bytevector-u8-set! dst idx code)
@@ -205,14 +204,14 @@ from BV starting at index START"
 (define-method (set-option! (msg <dhcp-message>) (opt <dhcp-option>))
   "Set an <option> in a <dhcp-message>."
   (vector-set! (slot-ref msg 'options)
-	       (slot-ref opt 'code)
+	       (dhcp-option-code opt)
 	       opt))
 
 (define-method (option-value (msg <dhcp-message>) code)
   "Retrieve an option's value from a <dhcp-message>."
   (let* ((opts (slot-ref msg 'options))
 	 (opt (vector-ref opts code))
-	 (val (slot-ref opt 'val)))
+	 (val (dhcp-option-val opt)))
     val))
 
 ; Get the DHCP message type. See Section 9.6, RFC 2132.
