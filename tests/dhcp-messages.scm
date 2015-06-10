@@ -1,6 +1,6 @@
 ;;; GNU Guix DHCP Client.
 ;;;
-;;; Copyright 2015 Free Software Foundation, Inc.
+;;; Copyright © 2015 Rohan Prinja <rohan.prinja@gmail.com>
 ;;;
 ;;; This program is free software; you can redistribute it and/or modify it
 ;;; under the terms of the GNU General Public License as published by
@@ -22,7 +22,6 @@
 	     (dhcp interfaces)
 	     (dhcp messages)
 	     (dhcp options names)
-	     (oop goops)
 	     (rnrs bytevectors))
 
 (define netif

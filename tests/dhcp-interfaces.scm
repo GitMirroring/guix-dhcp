@@ -1,6 +1,6 @@
 ;;; GNU Guix DHCP Client.
 ;;;
-;;; Copyright 2015 Free Software Foundation, Inc.
+;;; Copyright © 2015 Rohan Prinja <rohan.prinja@gmail.com>
 ;;;
 ;;; This program is free software; you can redistribute it and/or modify it
 ;;; under the terms of the GNU General Public License as published by
@@ -31,16 +31,9 @@
 
 (print-hardware-address (hardware-address eth))
 
-(open-pipe "ls -l" OPEN_BOTH)
-
 (test-eq "correct-family"
 	 ARPHRD_ETHER
 	 (hardware-family eth))
-
-;(define iaddr (network-interface-address sock (cadr ifaces)))
-;(display iaddr) (newline)b;(define ifaddrs (get-first-interface-ptr))
-;(define ifaces (find-interfaces ifaddrs))
-;(free-interfaces ifaddrs)
 
 (test-end)
 
