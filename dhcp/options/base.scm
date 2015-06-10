@@ -44,4 +44,4 @@
 ; bytevector is (+ len 2), and not 'len', because 'code' and
 ; 'len' take up one byte each. Exceptions to this are the
 ; 'Pad' and 'End' options, both of which are 1 byte only.
-; For such one-byte options, 'len' is 0 and 'val' is #nil.
+; For such one-byte options, 'len' is 0 and 'val' is #f.

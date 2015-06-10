@@ -33,7 +33,7 @@
    'DHCP-INIT))
 
 (define msg
-  (make-dhcpdiscover netif (make-vector 256 #nil)))
+  (make-dhcpdiscover netif (make-vector 256 #f)))
 
 (test-begin "dhcp-messages")
 

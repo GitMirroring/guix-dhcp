@@ -105,7 +105,7 @@
 
   ;; Options are represented as a fixed-length
   ;; vector in which each element is either a
-  ;; <dhcp-option> object or #nil.
+  ;; <dhcp-option> object or #f.
   (options dhcp-msg-options set-dhcp-msg-options))
 
 ;; Note: client initializes #hops to 0.
@@ -123,12 +123,12 @@
   "Copy the options field OPTS from a <dhcp-message> into a
 bytevector. OPTS is a vector, DST is a bytevector.
 Copying starts at index IDX in DST. This function mutates DST.
-If an option is #nil, it means it does not exist, so it is
+If an option is #f, it means it does not exist, so it is
 simply ignored whilst serializing."
   (let loop ((i 0))
     (if (< i 256)
 	(let* ((opt (vector-ref opts i)))
-	  (if (eq? #nil opt)
+	  (if (eq? #f opt)
 	      (loop (1+ i))
 	      (let ((code i)
 		    (len (dhcp-option-len opt))
@@ -178,7 +178,7 @@ simply ignored whilst serializing."
 	(let* ((code (bytevector-u8-ref src i)))
 	  (if (or (= code 0) (code 255))
 	      (begin
-		(slot-set! res code (make-dhcp-option code 0 #nil))
+		(slot-set! res code (make-dhcp-option code 0 #f))
 		(helper src (+ i 1) res))
 	      (let* ((len (bytevector-u8-ref src (+ i 1)))
 		     (val (make-bytevector len))
@@ -186,7 +186,7 @@ simply ignored whilst serializing."
 		(begin
 		  (slot-set! res code (make-dhcp-option code len val))
 		  (helper src (+ i 2 len) res)))))))
-  (helper src idx (make-vector 256 #nil)))
+  (helper src idx (make-vector 256 #f)))
 
 ;; 'Pad' and 'End' are the only zero-length options.
 ;; In RFC 4039, 'Rapid Commit' (also zero-length) was introduced.
