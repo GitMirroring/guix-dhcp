@@ -1,2 +1,12 @@
 libinterfaces.so
 *.log
+/INSTALL
+*~
+Makefile.in
+/aclocal.m4
+/autom4te.cache/
+/build-aux/
+/config.cache
+/config.status
+/configure
+/pre-inst-env
