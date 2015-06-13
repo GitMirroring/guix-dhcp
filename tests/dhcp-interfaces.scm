@@ -21,7 +21,9 @@
 	     (dhcp interfaces)
 	     (arp identifiers)
 	     ((guix build syscalls) #:select (all-network-interfaces))
-	     ((ice-9 popen) #:select (open-pipe)))
+	     ((ice-9 popen) #:select (open-pipe*))
+	     ((ice-9 rdelim) #:select (read-line))
+	     ((srfi srfi-1) #:select (last)))
 
 (test-begin "dhcp-interfaces")
 
@@ -29,11 +31,42 @@
 
 (define eth (car (retain-ethernet-interfaces ifaces)))
 
+(define netif
+  (make-network-interface
+   (car
+    (retain-ethernet-interfaces
+     (all-network-interfaces)))
+   'DHCP-INIT))
+
+(define (ifconfig-find-hwaddr name)
+  "Find the hwaddr string of an interface for
+which NAME is a prefix of the interface name"
+  (let ((pipe (open-pipe* OPEN_READ "ifconfig")))
+    (let lp ((line (read-line pipe)))
+      (if (string-prefix? "eth" line)
+	  (let* ((trimmed-line (string-trim-both line))
+		 (split-line (string-split trimmed-line #\space))
+		 (hwaddr (last split-line)))
+	    hwaddr)
+	  (lp (read-line pipe))))))
+
 (print-hardware-address (hardware-address eth))
 
 (test-eq "correct-family"
 	 ARPHRD_ETHER
 	 (hardware-family eth))
+
+(test-assert "netif-correct-family"
+	     (string-prefix? "eth"
+			     (net-iface-name netif)))
+
+(test-equal "correct-hwaddr"
+	    (hardware-address-to-string (hardware-address eth))
+	    (ifconfig-find-hwaddr "eth"))
+
+(test-equal "correct-hwaddr-2"
+	    (hardware-address-to-string (car (net-iface-hwaddr netif)))
+	    (ifconfig-find-hwaddr "eth"))
 
 (test-end)
 

@@ -26,9 +26,15 @@
 	    hardware-address
 	    hardware-family
 	    retain-ethernet-interfaces
+
 	    print-hardware-address
+	    hardware-address-to-string
+
 	    make-net-iface
+	    make-network-interface ; wrapper for make-net-iface
+
 	    net-iface?
+
 	    net-iface-name
 	    net-iface-flags set-net-iface-flags!
 	    net-iface-ipaddr set-net-iface-ipaddr!
@@ -195,7 +201,7 @@ like MAC address or hardware family type."
   (hardware-property 'family name))
 
 (define (print-hardware-address bv)
-  "Print a hardware address 'bv' given as a length-6 bytevector"
+  "Print a hardware address BV given as a length-6 bytevector"
   (assert (= 6 (bytevector-length bv)))
   (let loop ((i 0))
     (when (< i 6)
@@ -203,6 +209,17 @@ like MAC address or hardware family type."
       (if (< i 5) (format #t ":"))
       (loop (1+ i))))
   (newline))
+
+(define (hardware-address-to-string bv)
+  "Convert a hardware address BV given as a 6-length bytevector
+to a string"
+  (assert (= 6 (bytevector-length bv)))
+  (let loop ((i 0) (ls '()))
+    (if (< i 6)
+	(let* ((byte (bytevector-u8-ref bv i))
+	       (s (format #f "~2,'0x" byte)))
+	  (loop (1+ i) (cons ":" (cons s ls))))
+	(string-concatenate (reverse (cdr ls))))))
 
 (define (retain-ethernet-interfaces ifaces)
   "Find all ethernet interfaces from a list of
