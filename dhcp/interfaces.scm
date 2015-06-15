@@ -1,6 +1,7 @@
 ;;; GNU Guix DHCP Client.
 ;;;
 ;;; Copyright © 2015 Rohan Prinja <rohan.prinja@gmail.com>
+;;; Copyright © 2014, 2015 Ludovic Courtès <ludo@gnu.org>
 ;;;
 ;;; This program is free software; you can redistribute it and/or modify it
 ;;; under the terms of the GNU General Public License as published by
@@ -67,7 +68,7 @@
                       (dynamic-func "ioctl" (dynamic-link))
                       (list int unsigned-long '*)))
 
-;;; Taken from (guix build syscalls) end
+;;; Taken/modified from (guix build syscalls) end
 
 (define *libinterfaces* (dynamic-link "lib/libinterfaces.so"))
 
