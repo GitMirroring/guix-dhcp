@@ -21,18 +21,18 @@
   #:export (<dhcp-option>
 	    make-dhcp-option
 	    dhcp-option?
-	    dhcp-option-code
-	    dhcp-option-len
-	    dhcp-option-val))
+	    dhcp-option-code set-dhcp-option-code!
+	    dhcp-option-len set-dhcp-option-len!
+	    dhcp-option-val set-dhcp-option-val!))
 
 ; DHCP option object.
 ; See RFC 2132 for a list of DHCP options.
 (define-record-type <dhcp-option>
   (make-dhcp-option code len val)
   dhcp-option?
-  (code dhcp-option-code)
-  (len dhcp-option-len)
-  (val dhcp-option-val))
+  (code dhcp-option-code set-dhcp-option-code!)
+  (len dhcp-option-len set-dhcp-option-len!)
+  (val dhcp-option-val set-dhcp-option-val!))
 
 ; code = option code, lies between 0 and 255
 ; len = length of option in bytes when it is serialized into a,

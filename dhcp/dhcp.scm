@@ -22,6 +22,8 @@
   #:use-module (srfi srfi-9)
   #:use-module ((srfi srfi-1) #:select (find))
   #:export (<dhcp>
+	    make-dhcp
+
 	    dhcp-xid set-dhcp-xid!
 	    dhcp-state set-dhcp-state!
 	    dhcp-tries set-dhcp-tries!
@@ -151,7 +153,6 @@ interface NETIF."
 			'DHCP-INIT-REBOOT
 			'DHCP-INIT)))
     (display (format #f "start-config: entered ~a state\n" dhcp-state))
-    (slot-set! (net-iface-dhcp netif) (current-time))
     (if (eq? dhcp-state 'INIT)
 	(begin
 	  (wait-desync)
