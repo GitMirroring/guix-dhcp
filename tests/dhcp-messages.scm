@@ -19,8 +19,10 @@
 
 (use-modules (srfi srfi-64)
 	     ((guix build syscalls) #:select (all-network-interfaces))
-	     (dhcp interfaces)
 	     (dhcp messages)
+	     (dhcp interfaces)
+	     (dhcp dhcp)
+	     (dhcp options base)
 	     (dhcp options names)
 	     (rnrs bytevectors))
 
@@ -31,18 +33,35 @@
      (all-network-interfaces)))
    'DHCP-INIT))
 
-(define msg
+
+(define msg-type-code (map-name-to-code
+			 'DHCP-MESSAGE-TYPE))
+
+(define original
   (make-dhcpdiscover netif (make-vector 256 #f)))
+
+(display (vector-ref (dhcp-msg-options original) 243))
+(newline) (newline)
 
 (test-begin "dhcp-messages")
 
 (test-eq "message-type"
 	 (map-type-to-code 'DHCPDISCOVER)
-	 (bytevector-u8-ref (message-type msg) 0))
+	 (bytevector-u8-ref (msg-type original) 0))
 
-(define serialized (serialize-dhcp-message msg))
+(define serialized (serialize-dhcp-msg original))
 
-;(define deserialized (deserialize-dhcp-message msg))
+;(define opts (deserialize-options serialized 240))
+
+(define deserialized (deserialize-dhcp-msg serialized))
+
+(test-eqv "fields-preserved-xid"
+	  (dhcp-msg-xid deserialized)
+	  (dhcp-msg-xid original))
+
+(test-equal "fields-preserved-options"
+	    (dhcp-msg-options deserialized)
+	    (dhcp-msg-options original))
 
 (test-end)
 
