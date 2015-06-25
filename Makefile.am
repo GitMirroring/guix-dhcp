@@ -24,7 +24,6 @@ MODULES =					\
   dhcp/client.scm				\
   dhcp/interfaces.scm				\
   dhcp/send.scm					\
-  arp/messages.scm				\
   arp/identifiers.scm
 
 GOBJECTS = $(MODULES:%.scm=%.go)
