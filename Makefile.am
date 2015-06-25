@@ -66,3 +66,20 @@ SUFFIXES = .go
 # for details.
 guix_install_go_files = install-nobase_nodist_guilemoduleDATA
 $(guix_install_go_files): install-nobase_dist_guilemoduleDATA
+
+
+
+# Unit tests.
+
+TESTS =						\
+  tests/arp-identifiers.scm			\
+  tests/dhcp-dhcp.scm				\
+  tests/dhcp-interfaces.scm			\
+  tests/dhcp-messages.scm			\
+  tests/dhcp-send.scm
+
+TEST_EXTENSIONS = .scm
+
+SCM_LOG_COMPILER = $(top_builddir)/pre-inst-env $(GUILE)
+
+EXTRA_DIST = $(TESTS)
