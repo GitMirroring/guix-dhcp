@@ -2,7 +2,7 @@
 # Process this file with autoconf to produce a configure script.
 
 AC_PREREQ(2.69)
-AC_INIT([GNU DHCP], [0.0], [bug-guix@gnu.org], [guix],
+AC_INIT([GNU DHCP], [0.0], [bug-guix@gnu.org], [dhcp],
   [http://www.gnu.org/software/guix/])
 AC_CONFIG_AUX_DIR([build-aux])
 
